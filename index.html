@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <title>Corgi Transit コーギー</title>
+  <meta name="description" content="A pixel corgi Tamagotchi that is also a Winnipeg Transit app." />
+  <meta name="theme-color" content="#ffd9e2" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Corgi Bus" />
+  <meta name="format-detection" content="telephone=no" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand"><span class="brand-jp">コーギー交通</span><span class="brand-en">Corgi Transit</span></div>
+      <div class="topbar-right">
+        <span id="demo-pill" class="pill pill-demo" hidden>DEMO</span>
+        <button class="icon-btn" id="btn-settings" aria-label="Settings">⚙️</button>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- HOME -->
+      <section class="view active" id="view-home">
+        <div class="egg-wrap">
+          <div class="egg">
+            <div class="egg-loop"></div>
+            <div class="egg-head">
+              <span id="pet-name" class="pet-name">MOCHI</span>
+              <span id="pet-level" class="pet-level">Lv1 こいぬ</span>
+              <button class="sleep-btn" id="btn-sleep" aria-label="Sleep">🌙</button>
+            </div>
+            <div class="lcd-frame">
+              <canvas id="lcd" aria-label="Your corgi"></canvas>
+            </div>
+            <div class="stats">
+              <div class="stat"><span class="stat-ico">🍚</span><span class="stat-jp">おなか</span><div class="bar"><i id="bar-full"></i></div></div>
+              <div class="stat"><span class="stat-ico">💗</span><span class="stat-jp">きげん</span><div class="bar"><i id="bar-happy"></i></div></div>
+              <div class="stat"><span class="stat-ico">⚡</span><span class="stat-jp">げんき</span><div class="bar"><i id="bar-energy"></i></div></div>
+            </div>
+            <div class="xp"><div class="bar bar-xp"><i id="bar-xp"></i></div><span id="xp-text">0 XP</span></div>
+            <div class="egg-buttons">
+              <button class="egg-btn" data-act="feed"><b>ごはん</b><small>Feed</small></button>
+              <button class="egg-btn" data-act="treat"><b>おやつ</b><small>Treat <span id="treat-count">0</span></small></button>
+              <button class="egg-btn" data-act="play"><b>あそぶ</b><small>Play</small></button>
+              <button class="egg-btn" data-act="walk"><b>さんぽ</b><small>Walk</small></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bubble" id="bubble" role="status">わん! Loading…</div>
+
+        <div id="status-banner" class="banner" hidden></div>
+        <div id="setup-card" class="card setup-card" hidden></div>
+
+        <div class="section-head">
+          <h2><span class="jp">つぎのバス</span> Next buses</h2>
+          <button class="link-btn" id="btn-refresh">↻ Refresh</button>
+        </div>
+        <div id="fav-stops" class="list"></div>
+
+        <div class="section-head">
+          <h2><span class="jp">いきさき</span> Destinations</h2>
+          <button class="link-btn" id="btn-edit-dests">Edit</button>
+        </div>
+        <div id="fav-dests" class="chips"></div>
+        <div class="spacer"></div>
+      </section>
+
+      <!-- NEARBY -->
+      <section class="view" id="view-nearby">
+        <h1 class="view-title"><span class="jp">ちかくのバス停</span> Nearby stops</h1>
+        <div id="checkin-card" class="card checkin-card" hidden></div>
+        <button class="big-btn" id="btn-locate">📍 Find stops near me</button>
+        <p class="hint" id="nearby-hint">Uses your location to find stops within a 10-minute walk. Check in at a stop when you ride to earn treats 🦴 for your corgi!</p>
+        <div id="nearby-list" class="list"></div>
+        <div class="spacer"></div>
+      </section>
+
+      <!-- GO (planner + stop search) -->
+      <section class="view" id="view-go">
+        <h1 class="view-title"><span class="jp">けいろ</span> Go somewhere</h1>
+        <div class="seg" role="tablist">
+          <button class="seg-btn active" data-seg="plan">🗺️ Trip planner</button>
+          <button class="seg-btn" data-seg="find">🔎 Find a stop</button>
+        </div>
+
+        <div id="seg-plan">
+          <div class="card planner">
+            <button class="place-field" id="from-field"><span class="pf-label">FROM</span><span class="pf-value" id="from-value">📍 Current location</span></button>
+            <button class="swap-btn" id="btn-swap" aria-label="Swap">⇅</button>
+            <button class="place-field" id="to-field"><span class="pf-label">TO</span><span class="pf-value" id="to-value">Choose destination…</span></button>
+            <div class="time-row">
+              <select id="time-mode">
+                <option value="now">Leave now</option>
+                <option value="depart-after">Depart at</option>
+                <option value="arrive-before">Arrive by</option>
+              </select>
+              <input type="time" id="time-input" hidden />
+            </div>
+            <button class="big-btn" id="btn-plan">ルート検索 · Find routes</button>
+          </div>
+          <div id="plan-results" class="list"></div>
+        </div>
+
+        <div id="seg-find" hidden>
+          <div class="search-box">
+            <input type="search" id="stop-search" placeholder="Stop # or name (e.g. 10064, Osborne)" autocomplete="off" enterkeyhint="search" />
+          </div>
+          <div id="stop-results" class="list"></div>
+        </div>
+        <div class="spacer"></div>
+      </section>
+
+      <!-- MAP -->
+      <section class="view view-map" id="view-map">
+        <div id="map"></div>
+        <button class="map-fab" id="btn-map-me" aria-label="My location">📍</button>
+        <div id="track-card" class="track-card" hidden></div>
+        <div class="map-note" id="map-note">Zoom in to see stops 🐾</div>
+      </section>
+
+      <!-- ALERTS -->
+      <section class="view" id="view-alerts">
+        <h1 class="view-title"><span class="jp">おしらせ</span> Service alerts</h1>
+        <div id="alerts-list" class="list"></div>
+        <div class="spacer"></div>
+      </section>
+    </main>
+
+    <nav class="tabbar">
+      <button class="tab active" data-view="home"><span class="tab-ico">🐶</span><span class="tab-jp">ホーム</span></button>
+      <button class="tab" data-view="nearby"><span class="tab-ico">📍</span><span class="tab-jp">ちかく</span></button>
+      <button class="tab" data-view="go"><span class="tab-ico">🚌</span><span class="tab-jp">けいろ</span></button>
+      <button class="tab" data-view="map"><span class="tab-ico">🗾</span><span class="tab-jp">ちず</span></button>
+      <button class="tab" data-view="alerts"><span class="tab-ico">🔔</span><span class="tab-jp">おしらせ</span><span class="tab-badge" id="alert-badge" hidden></span></button>
+    </nav>
+
+    <div id="sheet-backdrop" class="sheet-backdrop" hidden></div>
+    <div id="sheet" class="sheet" hidden>
+      <div class="sheet-grab"></div>
+      <div id="sheet-body"></div>
+    </div>
+    <div id="toast" class="toast" hidden></div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

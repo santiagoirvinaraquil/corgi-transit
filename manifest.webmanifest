@@ -1,0 +1,16 @@
+{
+  "name": "Corgi Transit コーギー交通",
+  "short_name": "Corgi Bus",
+  "description": "A pixel corgi Tamagotchi that's also your Winnipeg Transit app.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fff5ee",
+  "theme_color": "#ffd9e2",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
