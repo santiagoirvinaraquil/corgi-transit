@@ -643,16 +643,29 @@ async function loadAlerts(render = true) {
 
 // ---------------- Map ----------------
 let mapPromise = null;
+let mapAutoLocated = false;
 function mapReady() {
   if (!mapPromise) {
-    mapPromise = mapMod.initMap({ openStop: (n) => openStop(n) }).catch((e) => {
+    mapPromise = mapMod.initMap({
+      openStop: (n) => openStop(n),
+      routeTo: (place) => {
+        plan.from = { current: true, name: '📍 Current location' };
+        plan.to = place;
+        renderPlanFields();
+        switchView('go');
+        setSeg('plan');
+        runPlan();
+      },
+    }).catch((e) => {
       mapPromise = null;
       $('#map-note').textContent = e.message;
+      $('#map-note').hidden = false;
       throw e;
     });
   } else mapMod.invalidate();
   return mapPromise;
 }
+
 $('#btn-map-me').addEventListener('click', async () => {
   try {
     await mapReady();
@@ -661,13 +674,65 @@ $('#btn-map-me').addEventListener('click', async () => {
   } catch (e) { toast(e.message); }
 });
 
+// Search locations or stops directly on the map
+let mapSearchItems = [];
+$('#map-search').addEventListener('input', debounce(async (e) => {
+  const q = e.target.value.trim();
+  const box = $('#map-search-results');
+  if (q.length < 2) { box.hidden = true; box.innerHTML = ''; return; }
+  box.hidden = false;
+  box.innerHTML = '<div class="loading">けんさく中</div>';
+  try {
+    const [locs, stops] = await Promise.all([
+      api.searchLocations(q).catch(() => []),
+      api.searchStops(q).catch(() => []),
+    ]);
+    mapSearchItems = [
+      ...locs.filter((l) => isFinite(l.lat) && isFinite(l.lon)).slice(0, 5).map((l) => ({
+        name: l.name, sub: l.type, lat: l.lat, lon: l.lon, ref: l.ref,
+      })),
+      ...stops.filter((s) => isFinite(s.lat) && isFinite(s.lon)).slice(0, 5).map((s) => ({
+        name: s.name, sub: `Stop #${s.number} · ${s.direction}`, lat: s.lat, lon: s.lon, stopNumber: s.number,
+      })),
+    ];
+    box.innerHTML = mapSearchItems.length
+      ? mapSearchItems.map((it, i) => `<button data-ms="${i}">${it.stopNumber ? '🚌' : '📍'} ${esc(it.name)}<small>${esc(it.sub)}</small></button>`).join('')
+      : '<div class="small" style="padding:10px">No matches found 🐾</div>';
+  } catch (err) {
+    box.innerHTML = `<div class="error">${esc(err.message)}</div>`;
+  }
+}, 350));
+
+$('#map-search-results').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-ms]');
+  if (!b) return;
+  const it = mapSearchItems[+b.dataset.ms];
+  $('#map-search-results').hidden = true;
+  $('#map-search').value = it.name;
+  await mapReady();
+  mapMod.focusPlace(it);
+});
+
 // ---------------- Tabs ----------------
 let currentView = 'home';
 function switchView(v) {
   currentView = v;
   $$('.view').forEach((el) => el.classList.toggle('active', el.id === `view-${v}`));
   $$('.tab').forEach((t) => t.classList.toggle('active', t.dataset.view === v));
-  if (v === 'map') mapReady().then(() => { if (lastPos) mapMod.showMe(lastPos.lat, lastPos.lon, pet.stage); }).catch(() => {});
+  if (v === 'map') {
+    mapReady().then(async () => {
+      mapMod.showSavedPlaces(favs.dests);
+      if (lastPos) {
+        mapMod.showMe(lastPos.lat, lastPos.lon, pet.stage);
+      } else if (!mapAutoLocated) {
+        mapAutoLocated = true;
+        try {
+          const p = await locate();
+          mapMod.showMe(p.lat, p.lon, pet.stage);
+        } catch { /* stay on Winnipeg if GPS is denied */ }
+      }
+    }).catch(() => {});
+  }
   if (v === 'alerts') { $('#alerts-list').innerHTML = '<div class="loading">よみこみ中</div>'; loadAlerts(true); }
   if (v === 'nearby' && nearbyLoaded) loadNearby();
   if (v === 'home') { renderPet(); refreshFavs(); }
@@ -708,7 +773,7 @@ function openSettings() {
       </div>
       <button class="big-btn sm ghost" id="st-reset">Reset corgi (start over)</button>
     </div>
-    <p class="small">Transit data © Winnipeg Transit Open Data. Map © OpenStreetMap, CARTO. Not an official Winnipeg Transit app.</p>`);
+    <p class="small">Transit data © Winnipeg Transit Open Data. Map © OpenStreetMap. Not an official Winnipeg Transit app.</p>`);
   $('#st-test').onclick = async () => {
     const key = $('#st-key').value.trim();
     if (!key) return toast('Paste a key first');

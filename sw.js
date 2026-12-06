@@ -1,6 +1,6 @@
 // Service worker: makes the app open instantly & work offline (the pet still works offline;
 // live bus times obviously need internet). Bump VERSION when you change files.
-const VERSION = 'corgi-v1';
+const VERSION = 'corgi-v2';
 const SHELL = [
   './',
   'index.html',
@@ -32,7 +32,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET') return;
   // Never cache live transit data or map tiles.
-  if (url.hostname.includes('winnipegtransit.com') || url.hostname.includes('basemaps.cartocdn.com')) return;
+  if (url.hostname.includes('winnipegtransit.com') || url.hostname.includes('openstreetmap.org')) return;
 
   // App files: network first (so updates show up), fall back to cache offline.
   if (url.origin === location.origin) {
@@ -49,7 +49,7 @@ self.addEventListener('fetch', (e) => {
   }
 
   // Fonts & Leaflet from CDNs: cache first.
-  if (/fonts\.(googleapis|gstatic)\.com|unpkg\.com/.test(url.hostname)) {
+  if (/fonts\.(googleapis|gstatic)\.com|unpkg\.com|cdn\.jsdelivr\.net/.test(url.hostname)) {
     e.respondWith(
       caches.match(e.request).then((hit) =>
         hit || fetch(e.request).then((res) => {

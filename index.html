@@ -17,6 +17,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
@@ -125,9 +126,15 @@
       <!-- MAP -->
       <section class="view view-map" id="view-map">
         <div id="map"></div>
-        <button class="map-fab" id="btn-map-me" aria-label="My location">📍</button>
+        <div class="map-top">
+          <div class="map-search-wrap">
+            <input type="search" id="map-search" placeholder="🔎 Search place or stop on map…" autocomplete="off" enterkeyhint="search" />
+            <div id="map-search-results" class="map-search-results" hidden></div>
+          </div>
+          <button class="map-fab" id="btn-map-me" aria-label="My location">📍</button>
+        </div>
         <div id="track-card" class="track-card" hidden></div>
-        <div class="map-note" id="map-note">Zoom in to see stops 🐾</div>
+        <div class="map-note" id="map-note" hidden>Zoom in to see stops 🐾</div>
       </section>
 
       <!-- ALERTS -->

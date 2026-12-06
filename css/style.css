@@ -317,16 +317,40 @@ main { flex: 1; position: relative; overflow: hidden; }
 .result-row .star-btn { border: none; background: var(--sakura); border-radius: 10px; padding: 6px 9px; font-size: 14px; }
 
 /* ---------- Map ---------- */
-.view-map { padding: 0; }
-#map { position: absolute; inset: 0; background: #f4efe6; }
-.map-fab { position: absolute; right: 14px; top: 14px; z-index: 500; width: 46px; height: 46px; border-radius: 14px; border: 3px solid var(--ink); background: var(--card); font-size: 20px; box-shadow: 0 3px 0 var(--ink); }
-.map-note { position: absolute; left: 14px; top: 14px; z-index: 500; background: rgba(255, 255, 255, 0.92); border-radius: 12px; padding: 6px 10px; font-size: 12px; font-weight: 800; border: 2px solid var(--ink); }
+.view-map { padding: 0; overflow: hidden; }
+.view-map.active { animation: none; }
+#map { position: absolute; inset: 0; width: 100%; height: 100%; background: #f4efe6; z-index: 1; }
+.map-top { position: absolute; left: 12px; right: 12px; top: 12px; z-index: 500; display: flex; gap: 8px; align-items: flex-start; pointer-events: none; }
+.map-search-wrap { flex: 1; position: relative; pointer-events: auto; }
+.map-search-wrap input {
+  width: 100%; height: 46px; padding: 0 14px; border-radius: 14px;
+  border: 3px solid var(--ink); background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 3px 0 var(--ink); font-weight: 700;
+}
+.map-search-results {
+  margin-top: 6px; background: var(--card); border: 3px solid var(--ink);
+  border-radius: 14px; box-shadow: 0 4px 0 var(--ink); max-height: 240px; overflow-y: auto;
+}
+.map-search-results button {
+  display: block; width: 100%; text-align: left; border: none; background: none;
+  padding: 10px 12px; border-bottom: 1px dashed var(--sakura); font-size: 13px; font-weight: 800;
+}
+.map-search-results button:last-child { border-bottom: none; }
+.map-search-results button small { display: block; font-size: 11px; color: var(--ink-soft); font-weight: 700; }
+.map-fab { flex-shrink: 0; pointer-events: auto; width: 46px; height: 46px; border-radius: 14px; border: 3px solid var(--ink); background: var(--card); font-size: 20px; box-shadow: 0 3px 0 var(--ink); }
+.map-note { position: absolute; left: 12px; top: 68px; z-index: 500; background: rgba(255, 255, 255, 0.94); border-radius: 12px; padding: 6px 10px; font-size: 12px; font-weight: 800; border: 2px solid var(--ink); }
 .track-card { position: absolute; left: 12px; right: 12px; bottom: 14px; z-index: 500; background: var(--card); border: 3px solid var(--ink); border-radius: 16px; padding: 12px 14px; box-shadow: 0 4px 0 var(--ink); font-size: 13px; line-height: 1.45; }
 .track-card .tc-head { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 15px; }
 .track-card .tc-close { margin-left: auto; border: none; background: var(--sakura); border-radius: 10px; padding: 4px 9px; font-weight: 800; }
 .track-card .tc-est { font-size: 11px; color: var(--ink-soft); margin-top: 4px; }
 .pixel-marker { image-rendering: pixelated; filter: drop-shadow(0 2px 0 rgba(91, 58, 41, 0.45)); }
 .stop-dot { width: 18px; height: 18px; border-radius: 50%; background: var(--pink); border: 3px solid var(--ink); display: flex; align-items: center; justify-content: center; font-size: 9px; }
+.place-pin {
+  min-width: 28px; height: 28px; padding: 0 6px; border-radius: 99px;
+  background: var(--gold); border: 2px solid var(--ink); box-shadow: 0 2px 0 var(--ink);
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+  font-size: 12px; font-weight: 800; white-space: nowrap;
+}
 .leaflet-popup-content { font-family: var(--round); color: var(--ink); font-weight: 700; }
 .leaflet-popup-content button { margin-top: 6px; }
 .leaflet-container { font-family: var(--round); }

@@ -2,30 +2,40 @@
 import * as api from './api.js';
 import { corgiSprite, PROPS, drawSprite } from './sprites.js';
 
-const LEAFLET_CSS = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-const LEAFLET_JS = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+const LEAFLET_JS = [
+  'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js',
+  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
+];
 const WINNIPEG = [49.8951, -97.1384];
 
 let L = null;
 let map = null;
 let stopLayer = null;
+let placeLayer = null;
+let searchMarker = null;
 let meMarker = null;
 let track = null; // { tripKey, stopNumber, route, variant, timer, line, busMarker }
 let hooks = {};
 
-function loadLeaflet() {
-  if (window.L) return Promise.resolve(window.L);
+function loadScript(src) {
   return new Promise((resolve, reject) => {
-    const css = document.createElement('link');
-    css.rel = 'stylesheet';
-    css.href = LEAFLET_CSS;
-    document.head.appendChild(css);
     const s = document.createElement('script');
-    s.src = LEAFLET_JS;
+    s.src = src;
     s.onload = () => resolve(window.L);
-    s.onerror = () => reject(new Error('Could not load the map library (are you offline?)'));
+    s.onerror = () => reject(new Error('Failed to load ' + src));
     document.head.appendChild(s);
   });
+}
+
+async function loadLeaflet() {
+  if (window.L) return window.L;
+  for (const src of LEAFLET_JS) {
+    try {
+      const lib = await loadScript(src);
+      if (lib) return lib;
+    } catch { /* try next CDN */ }
+  }
+  throw new Error('Could not load the map library (are you offline?)');
 }
 
 function spriteUrl(rows, scale, palette) {
@@ -52,22 +62,27 @@ export async function initMap(h) {
   }
   L = await loadLeaflet();
   map = L.map('map', { zoomControl: false, attributionControl: true }).setView(WINNIPEG, 15);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
-    subdomains: 'abcd',
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
   }).addTo(map);
   stopLayer = L.layerGroup().addTo(map);
+  placeLayer = L.layerGroup().addTo(map);
   let t;
   map.on('moveend', () => {
     clearTimeout(t);
     t = setTimeout(loadStopsInView, 400);
   });
   map.on('popupopen', (e) => {
-    const btn = e.popup.getElement().querySelector('[data-open-stop]');
-    if (btn) btn.onclick = () => hooks.openStop(btn.dataset.openStop);
+    const el = e.popup.getElement();
+    const stopBtn = el.querySelector('[data-open-stop]');
+    if (stopBtn) stopBtn.onclick = () => hooks.openStop(stopBtn.dataset.openStop);
+    const routeBtn = el.querySelector('[data-route-to]');
+    if (routeBtn && hooks.routeTo) {
+      routeBtn.onclick = () => hooks.routeTo(JSON.parse(routeBtn.dataset.routeTo));
+    }
   });
-  setTimeout(() => map.invalidateSize(), 50);
+  invalidate();
   loadStopsInView();
   return map;
 }
@@ -200,6 +215,49 @@ async function refreshTrack(fit) {
   document.getElementById('tc-close')?.addEventListener('click', stopTracking);
 }
 
+export function showSavedPlaces(dests = []) {
+  if (!map || !placeLayer) return;
+  placeLayer.clearLayers();
+  for (const d of dests) {
+    const lat = d.place?.lat, lon = d.place?.lon;
+    if (!isFinite(lat) || !isFinite(lon)) continue;
+    const m = L.marker([lat, lon], {
+      icon: L.divIcon({
+        className: '',
+        html: `<div class="place-pin">${esc(d.emoji)} ${esc(d.name)}</div>`,
+        iconSize: [null, 28],
+        iconAnchor: [14, 14],
+      }),
+      zIndexOffset: 600,
+    });
+    const payload = esc(JSON.stringify({ ...d.place, name: `${d.emoji} ${d.name}` }));
+    m.bindPopup(`<div><b>${esc(d.emoji)} ${esc(d.name)}</b><br><small>${esc(d.place.name || '')}</small><br><button class="track-btn" data-route-to="${payload}">🚌 Route here</button></div>`);
+    placeLayer.addLayer(m);
+  }
+}
+
+export function focusPlace(place) {
+  if (!map || !isFinite(place.lat) || !isFinite(place.lon)) return;
+  searchMarker?.remove();
+  searchMarker = L.marker([place.lat, place.lon], {
+    icon: L.divIcon({
+      className: '',
+      html: `<div class="place-pin" style="background:#ffb7c5">📍 ${esc(place.name)}</div>`,
+      iconSize: [null, 28],
+      iconAnchor: [14, 14],
+    }),
+    zIndexOffset: 800,
+  }).addTo(map);
+  const payload = esc(JSON.stringify(place));
+  const btn = place.stopNumber
+    ? `<button class="track-btn" data-open-stop="${esc(place.stopNumber)}">🚌 Arrivals</button>`
+    : `<button class="track-btn" data-route-to="${payload}">🚌 Route here</button>`;
+  searchMarker.bindPopup(`<div><b>${esc(place.name)}</b><br>${btn}</div>`).openPopup();
+  map.setView([place.lat, place.lon], 16);
+}
+
 export function invalidate() {
-  if (map) setTimeout(() => map.invalidateSize(), 60);
+  if (!map) return;
+  setTimeout(() => map.invalidateSize(), 60);
+  setTimeout(() => map.invalidateSize(), 300);
 }
